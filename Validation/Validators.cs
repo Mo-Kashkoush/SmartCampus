@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
-using SmartCampus.Shared.Models;
+using SmartCampus.Client.Models;
 
-namespace SmartCampus.Shared.Validation;
+namespace SmartCampus.Client.Validation;
 
 public static partial class Validators
 {

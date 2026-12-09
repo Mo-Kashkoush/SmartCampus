@@ -1,4 +1,4 @@
-﻿namespace SmartCampus.Shared.Models;
+namespace SmartCampus.Client.Models;
 
 public sealed class LoginRequest
 {

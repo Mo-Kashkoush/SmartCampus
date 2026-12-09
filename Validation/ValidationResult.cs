@@ -1,4 +1,4 @@
-namespace SmartCampus.Shared.Validation;
+namespace SmartCampus.Client.Validation;
 
 public sealed class ValidationResult
 {

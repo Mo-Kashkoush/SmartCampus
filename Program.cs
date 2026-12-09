@@ -1,31 +1,40 @@
-﻿using SmartCampus.Client.Database;
-using SmartCampus.Client.Forms;
-using SmartCampus.Client.Services;
+using SmartCampus.Client.Database;
+using SmartCampus.Client.GUI;
+using SmartCampus.Client.GUI.Network;
+using SmartCampus.Client.DataAccess;
+using SmartCampus.Client.Utilities;
 
 namespace SmartCampus.Client;
 
 internal static class Program
 {
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
-        Application.ThreadException += (_, args) =>
+        Application.ThreadException += (_, eventArgs) =>
         {
-            ClientLog.Write($"FATAL UI: {args.Exception}");
-            ShowFatalError(args.Exception);
+            ClientLog.Write($"FATAL UI: {eventArgs.Exception}");
+            ShowFatalError(eventArgs.Exception);
         };
-        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        AppDomain.CurrentDomain.UnhandledException += (_, eventArgs) =>
         {
-            if (args.ExceptionObject is Exception exception)
+            if (eventArgs.ExceptionObject is Exception exception)
             {
                 ClientLog.Write($"FATAL DOMAIN: {exception}");
                 ShowFatalError(exception);
             }
         };
-        TaskScheduler.UnobservedTaskException += (_, args) => args.SetObserved();
+        TaskScheduler.UnobservedTaskException += (_, eventArgs) => eventArgs.SetObserved();
 
         ApplicationConfiguration.Initialize();
+
+        var mode = args.Length > 0 ? args[0].Trim().ToLowerInvariant() : string.Empty;
+        if (mode is "--client" or "-client" or "/client")
+        {
+            Application.Run(new NetworkClientForm());
+            return;
+        }
 
         try
         {
@@ -46,6 +55,12 @@ internal static class Program
         using var login = new LoginForm(dataService);
         if (login.ShowDialog() != DialogResult.OK || login.AuthenticatedUser is null)
         {
+            return;
+        }
+
+        if (mode is "--server" or "-server" or "/server")
+        {
+            Application.Run(new NetworkServerForm(dataService));
             return;
         }
 

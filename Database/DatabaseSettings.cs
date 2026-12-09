@@ -6,35 +6,63 @@ internal static class DatabaseSettings
 {
     public const string DatabaseName = "SmartCampusDB";
 
-    private const string DefaultConnectionString =
-        "Server=(localdb)\\MSSQLLocalDB;Database=SmartCampusDB;Integrated Security=True;TrustServerCertificate=True;Encrypt=False;Connect Timeout=30;";
+    private static string? _resolvedConnectionString;
 
-    public static string ConnectionString
+    public static string ConnectionString =>
+        _resolvedConnectionString ?? BuildConnectionString(@"(localdb)\MSSQLLocalDB", 30);
+
+    public static IReadOnlyList<string> GetCandidateConnectionStrings()
     {
-        get
+        var configured = Environment.GetEnvironmentVariable("SMARTCAMPUS_CONNECTION_STRING");
+        if (!string.IsNullOrWhiteSpace(configured))
         {
-            var configured = Environment.GetEnvironmentVariable("SMARTCAMPUS_CONNECTION_STRING");
-            if (string.IsNullOrWhiteSpace(configured))
-            {
-                return DefaultConnectionString;
-            }
-
-            return new SqlConnectionStringBuilder(configured)
-            {
-                InitialCatalog = DatabaseName
-            }.ConnectionString;
+            return new[] { Normalize(configured) };
         }
+
+        return new[]
+        {
+            BuildConnectionString(@"(localdb)\MSSQLLocalDB", 15),
+            BuildConnectionString(@".\SQLEXPRESS", 5),
+            BuildConnectionString(".", 5)
+        };
     }
 
-    public static string MasterConnectionString
+    public static string GetMasterConnectionString(string connectionString)
     {
-        get
+        return new SqlConnectionStringBuilder(connectionString)
         {
-            var builder = new SqlConnectionStringBuilder(ConnectionString)
-            {
-                InitialCatalog = "master"
-            };
-            return builder.ConnectionString;
-        }
+            InitialCatalog = "master"
+        }.ConnectionString;
+    }
+
+    public static void SetResolvedConnectionString(string connectionString)
+    {
+        _resolvedConnectionString = Normalize(connectionString);
+    }
+
+    public static string GetServerName(string connectionString)
+    {
+        return new SqlConnectionStringBuilder(connectionString).DataSource;
+    }
+
+    private static string Normalize(string connectionString)
+    {
+        return new SqlConnectionStringBuilder(connectionString)
+        {
+            InitialCatalog = DatabaseName
+        }.ConnectionString;
+    }
+
+    private static string BuildConnectionString(string server, int connectTimeout)
+    {
+        return new SqlConnectionStringBuilder
+        {
+            DataSource = server,
+            InitialCatalog = DatabaseName,
+            IntegratedSecurity = true,
+            TrustServerCertificate = true,
+            Encrypt = false,
+            ConnectTimeout = connectTimeout
+        }.ConnectionString;
     }
 }
